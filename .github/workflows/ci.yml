@@ -35,4 +35,4 @@ jobs:
           echo "Module files present"
 
       - name: Run regression tests
-        run: ctest --test-dir build --output-on-failure --no-tests=error
+        run: ctest --test-dir build --output-on-failure --no-tests=error --parallel 6
