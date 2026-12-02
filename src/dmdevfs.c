@@ -1312,7 +1312,8 @@ dmod_dmfsi_dif_api_declaration( 1.0, dmdevfs, int, _opendir, (dmfsi_context_t ct
             return DMFSI_ERR_NOT_FOUND;
         }
         // Path doesn't exist at all
-        DMOD_LOG_ERROR("Directory not found: %s\n", path);
+        // Not an error: libsystemd and devscan probe "<mount point>/cfg/..." in every mount, /dev included
+        DMOD_LOG_VERBOSE("Directory not found: %s\n", path);
         return DMFSI_ERR_NOT_FOUND;
     }
 
