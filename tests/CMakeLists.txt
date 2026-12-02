@@ -67,14 +67,16 @@ find_program(DMOD_LOADER_EXECUTABLE dmod_loader HINTS ${DMOD_TOOLS_BIN_DIR} PATH
 #
 # dmdevfs itself is not a dependency of the test modules (they mount it by
 # name), so its own dependencies - e.g. dmpart - are installed from
-# dmdevfs.dmd first; the test module's own ones from <name>.dmd.
+# dmdevfs.dmd first; the test module's own ones from <name>.dmd. libsystemd_core
+# (the service manager of libsystemd >= 0.16) no module imports by name, so it is
+# installed explicitly, for the tests that load it.
 function(dmdevfs_register_test name)
     if(DMF_GET_EXECUTABLE AND DMOD_LOADER_EXECUTABLE)
         add_test(
             NAME ${name}
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
             COMMAND ${CMAKE_COMMAND} -E env DMOD_DMF_DIR=${DMOD_DMF_DIR}
-                bash -c "${DMF_GET_EXECUTABLE} install -d ${DMOD_DMF_DIR}/dmdevfs.dmd -y && ${DMF_GET_EXECUTABLE} install -d ${DMOD_DMF_DIR}/${name}.dmd -y && ${DMOD_LOADER_EXECUTABLE} ${DMOD_DMF_DIR}/${name}.dmf"
+                bash -c "${DMF_GET_EXECUTABLE} install -d ${DMOD_DMF_DIR}/dmdevfs.dmd -y && ${DMF_GET_EXECUTABLE} install libsystemd_core -y && ${DMF_GET_EXECUTABLE} install -d ${DMOD_DMF_DIR}/${name}.dmd -y && ${DMOD_LOADER_EXECUTABLE} ${DMOD_DMF_DIR}/${name}.dmf"
         )
         # A hang must fail the run (with its output), not stall CI.
         set_tests_properties(${name} PROPERTIES TIMEOUT 180)
