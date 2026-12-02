@@ -527,6 +527,14 @@ static bool wait_ready(const char* unit, const char* path)
 
 DMOD_TEST_STEP(partitions_are_reported_and_withdrawn_with_their_device)
 {
+    bool core_ready = Dmod_LoadModuleByName("libsystemd_core") != NULL &&
+                      Dmod_EnableModule("libsystemd_core", false, NULL);
+    DMOD_TEST_EXPECT_TRUE(core_ready);
+    if (!core_ready)
+    {
+        return;
+    }
+
     DMOD_TEST_EXPECT_EQ(libsystemd_scan(DMDEVFS_TEST_FIXTURES_DIR "/units"), 0);
     DMOD_TEST_EXPECT_EQ(libsystemd_load_rules(DMDEVFS_TEST_FIXTURES_DIR "/rules"), 0);
 

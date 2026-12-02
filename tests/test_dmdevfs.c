@@ -78,6 +78,8 @@ void dmod_test_setup(void)
     if (!g_ready)
     {
         g_ready = load_devfs() &&
+                  Dmod_LoadModuleByName("libsystemd_core") != NULL &&
+                  Dmod_EnableModule("libsystemd_core", false, NULL) &&
                   libsystemd_scan(DMDEVFS_TEST_FIXTURES_DIR "/units") == 0 &&
                   libsystemd_load_rules(DMDEVFS_TEST_FIXTURES_DIR "/rules") == 0;
     }
@@ -93,6 +95,7 @@ void dmod_test_setup(void)
         wait_ready("inp@dmdevfs_mockdrv4", "/dev/dmdevfs_mockdrv4");
         wait_ready("aud@dmdevfs_mockdrv6", "/dev/dmdevfs_mockdrv6");
         wait_ready("rtc@dmdevfs_mockdrv8", "/dev/dmdevfs_mockdrv8");
+        wait_ready("lora@dmdevfs_mockdrv10", "/dev/dmdevfs_mockdrv10");
     }
 }
 
@@ -234,6 +237,16 @@ DMOD_TEST_STEP(dmdevfs_reports_unset_rtc_and_stops_its_service)
     DMOD_TEST_EXPECT_TRUE(wait_state("rtc@dmdevfs_mockdrv8", DMOSI_PROCESS_STATE_TERMINATED));
 }
 
+DMOD_TEST_STEP(dmdevfs_reports_a_lora_radio_and_stops_its_service)
+{
+    DMOD_TEST_EXPECT_NOT_NULL(g_mount);
+    DMOD_TEST_EXPECT_TRUE(wait_ready("lora@dmdevfs_mockdrv10", "/dev/dmdevfs_mockdrv10"));
+    DMOD_TEST_EXPECT_EQ(unit_state("lora@dmdevfs_mockdrv11"), -1); /* filtered by report=audio */
+    DMOD_TEST_EXPECT_EQ(unit_state("lora@dmdevfs_mockdrv2"), -1);  /* not a radio */
+    g_fs.deinit(g_mount); g_mount = NULL;
+    DMOD_TEST_EXPECT_TRUE(wait_state("lora@dmdevfs_mockdrv10", DMOSI_PROCESS_STATE_TERMINATED));
+}
+
 /** DMDRVI_IOCTL_DEVFS_GET_FRIEND on @p node through dmdevfs. */
 static int get_friend(const char* node, dmdrvi_devfs_friend_t* f)
 {
@@ -338,6 +351,36 @@ DMOD_TEST_STEP(dmdevfs_finds_friends_of_a_node)
 
     ask_friend(&f, 0, path, sizeof(path), role, sizeof(role));
     DMOD_TEST_EXPECT_EQ(get_friend("/dmdevfs_mockdrv0", &f), -ENOENT);   /* no group */
+}
+
+/** DMDRVI_IOCTL_DEVFS_GET_GROUP on @p node through dmdevfs. */
+static int get_group_name(const char* node, dmdrvi_devfs_group_t* g)
+{
+    void* file = NULL;
+    if (g_fs.fopen(g_mount, &file, node, DMFSI_O_RDONLY, 0) != DMFSI_OK)
+    {
+        return -ENODEV;
+    }
+    int ret = g_fs.ioctl(g_mount, file, DMDRVI_IOCTL_DEVFS_GET_GROUP, g);
+    g_fs.fclose(g_mount, file);
+    return ret;
+}
+
+DMOD_TEST_STEP(dmdevfs_tells_the_group_of_a_node)
+{
+    dmdrvi_devfs_group_t g;
+
+    DMOD_TEST_EXPECT_NOT_NULL(g_mount);
+
+    memset(&g, 'x', sizeof(g));
+    DMOD_TEST_EXPECT_EQ(get_group_name("/dmdevfs_mockdrv3", &g), 0);
+    DMOD_TEST_EXPECT_EQ(strcmp(g.name, "panel"), 0);
+    memset(&g, 'x', sizeof(g));
+    DMOD_TEST_EXPECT_EQ(get_group_name("/dmdevfs_mockdrv4", &g), 0);
+    DMOD_TEST_EXPECT_EQ(strcmp(g.name, "panel"), 0);                  /* the members of a group have its name */
+    memset(&g, 'x', sizeof(g));
+    DMOD_TEST_EXPECT_EQ(get_group_name("/dmdevfs_mockdrv0", &g), 0);
+    DMOD_TEST_EXPECT_EQ(strcmp(g.name, ""), 0);                       /* no group: an empty name */
 }
 
 DMOD_TEST_STEP(dmdevfs_reports_hot_plugged_block_node_and_its_removal)

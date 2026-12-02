@@ -4,11 +4,14 @@ This directory contains tests for the DMDEVFS module.
 
 ## Test Structure
 
-### Build Verification Tests
+### Regression tests
 
-The primary tests verify that the DMDEVFS module builds correctly and produces the expected output files. These tests run automatically on CI.
+CI builds DMDEVFS and runs the same six test modules as the stable branch.
+The host tests require `dmf-get`, `dmod_loader` and access to the DMOD
+module registry. The LoRa and friends-group tests require dmdrvi 2.17 or newer.
+The device-reporting tests use libsystemd and libsystemd_core 0.16 or newer.
 
-To run the tests locally:
+To build and run the tests locally:
 
 ```bash
 mkdir build_tests
@@ -70,11 +73,10 @@ cmake --build .
 and rules (`fixtures/rules`) loaded. Every report DMDEVFS makes therefore
 starts a real `dmdevfs_testsvc` process (`testsvc/`) as `mon@<name>` or
 `blk@<name>`, and every removal stops it - both checked through
-`libsystemd_status()`. It is registered with ctest (it needs `dmf-get` and
-`dmod_loader`), so the build-and-test commands above run it. Both test
-modules use fixture paths relative to this directory (dmdevfs limits
-configuration file paths to 52 bytes), so run them from `tests/` when
-starting `dmod_loader` by hand - ctest already does.
+`libsystemd_status()`. The suite covers reporting filters, display, input,
+audio, RTC and LoRa nodes, hot-plug events and friends-group ioctls. The tests
+use fixture paths relative to this directory. CTest sets that working
+directory and installs the runtime dependencies before starting the loader.
 
 ### test_dmdevmon - the dmdevmon monitor loop
 
@@ -94,6 +96,16 @@ writes MBR/GPT images into it sector by sector
 (`DMDEVFS_MOCKDRV_IOCTL_WRITE_SECTOR`); plugging it in makes DMDEVFS scan the
 table. The reporting step loads `fixtures/units` and `fixtures/rules`, and
 `fixtures/norules` (an empty rules directory) at the end to drop them again.
+
+### Other regression modules
+
+- `test_order` checks negative, default and positive driver configuration
+  order and preserves file order for equal priorities.
+- `test_config_dir` checks the root ioctls for adding and removing mount
+  configuration directories, including isolation between mounts, repeated
+  requests and the lifetime of open handles after removal.
+- `test_mount_lifetime` checks that unmount waits for asynchronous probing
+  before freeing the driver.
 
 ## Test Coverage
 
@@ -135,18 +147,9 @@ DMDEVFS is a device driver-based filesystem that depends on:
 2. Configuration files specifying device mappings
 3. Actual hardware or mocked drivers
 
-Full integration testing requires these dependencies to be available. The current test suite focuses on verifying the core module builds correctly. Device driver integration testing should be done with specific driver implementations.
+The automated suite uses a mock driver. The `fs_tester` run can also exercise specific driver implementations.
 
 ## CI/CD Testing
 
-The CI pipeline automatically:
-1. Builds the dmdevfs module
-2. Runs build verification tests
-3. Verifies the module files are created
-
-To add fs_tester to CI in the future, the workflow would need to:
-1. Clone and build dmvfs
-2. Run fs_tester against the built dmdevfs module
-3. Report results
-
-This can be added once device driver mocks or test drivers are available.
+CI verifies the module artifacts and runs the regression suite with CTest.
+The optional `fs_tester` run is described above.
