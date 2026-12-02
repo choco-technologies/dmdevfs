@@ -5,7 +5,7 @@
 # (DMDRVI_IOCTL_MONITOR_*), started per node by libsystemd - see README.md.
 set(DMOD_MODULE_NAME        dmdevmon)
 set(DMOD_AUTHOR_NAME        "Patryk Kubiak")
-set(DMOD_STACK_SIZE         2048)
+set(DMOD_STACK_SIZE         3072)
 set(DMOD_PRIORITY           0)
 set(DMOD_DMR_PATH           ${CMAKE_CURRENT_SOURCE_DIR}/dmdevmon.dmr)
 
