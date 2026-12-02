@@ -53,6 +53,12 @@ static dmfsi_context_t  g_mount;
 
 static bool load_devfs(void)
 {
+    /* libsystemd is only the front: the units are kept by libsystemd_core, which the service manager loads on a
+     * target (libsystemd >= 0.16). Without it libsystemd_scan answers -ENODEV. */
+    if (Dmod_LoadModuleByName("libsystemd_core") == NULL || !Dmod_EnableModule("libsystemd_core", false, NULL))
+    {
+        return false;
+    }
     if (Dmod_LoadModuleByName("dmdevfs") == NULL || !Dmod_EnableModule("dmdevfs", false, NULL))
     {
         return false;
