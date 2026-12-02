@@ -86,5 +86,8 @@ dmod_link_modules(${DMOD_MODULE_NAME}
     dmlist
     dmini
 )
-enable_testing()
-add_subdirectory(tests)
+option(DMDEVFS_BUILD_TESTS "Build dmdevfs regression tests" OFF)
+if(DMDEVFS_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
